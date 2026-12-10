@@ -1,4 +1,4 @@
-// WorkCheck Ver.0.5.0
+// WorkCheck Ver.1.0.0
 // Step 5: PWA対応（既存機能維持）
 let rooms = ["会議室1","会議室2","会議室3","音楽室","和室1","和室2","和室3","和室4","調理室","体育室"].map((name,index)=>({id:`room-${String(index+1).padStart(3,"0")}`,name,items:[]}));
 let nextRoomId = 11;

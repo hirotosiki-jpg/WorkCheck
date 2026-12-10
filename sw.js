@@ -1,6 +1,6 @@
-// WorkCheck Ver.0.5.0
+// WorkCheck Ver.1.0.0
 const CACHE_PREFIX = `workcheck:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}0.5.0`;
+const CACHE_NAME = `${CACHE_PREFIX}1.0.0`;
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const assetUrls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => {
