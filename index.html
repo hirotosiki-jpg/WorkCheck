@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2563eb">
+<title>WorkCheck</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header class="app-header"><h1>WorkCheck</h1><p>業務チェックリスト</p></header>
+<main class="app-main">
+<p id="storage-warning" class="storage-warning" role="alert" hidden></p>
+<section id="home-screen">
+<section class="summary"><h2>全体の進捗</h2><p id="overall-progress"></p><div class="progress-track"><div id="overall-progress-bar" class="progress-bar"></div></div><button id="reset-all" class="danger reset-button" type="button">全部屋一括リセット</button></section>
+<div class="section-heading"><h2>部屋一覧</h2><button class="secondary" id="manage-rooms" type="button">部屋管理</button></div>
+<div id="room-list" class="room-grid"></div>
+</section>
+<section id="check-screen" hidden>
+<button class="secondary back" type="button" data-home>← 部屋一覧</button>
+<div class="section-heading"><h2 id="check-title"></h2><button class="secondary" id="manage-items" type="button">点検項目管理</button></div><div class="summary"><div id="check-content"></div><button id="reset-room" class="danger reset-button" type="button">この部屋をリセット</button></div><div id="check-list" class="manage-list"></div>
+</section>
+<section id="manage-screen" hidden>
+<button class="secondary back" type="button" data-home>← 部屋一覧</button>
+<h2>部屋管理</h2>
+<form id="add-room-form" class="add-form"><input id="room-name-input" aria-label="新しい部屋名" placeholder="新しい部屋名" required><button class="primary" type="submit">追加</button></form>
+<p class="hint">左端のハンドルを上下にドラッグして並べ替え</p>
+<div id="manage-list" class="manage-list"></div>
+<p id="manage-message" class="hint" role="status"></p>
+</section>
+<section id="items-screen" hidden>
+<button class="secondary back" id="back-check" type="button">← チェックリスト</button>
+<h2 id="items-title"></h2>
+<form id="add-item-form" class="add-form"><input id="item-name-input" aria-label="新しい点検項目" placeholder="新しい点検項目" required><button class="primary" type="submit">追加</button></form>
+<p class="hint">左端のハンドルを上下にドラッグして並べ替え</p>
+<div id="items-list" class="manage-list"></div>
+<p id="items-message" class="hint" role="status"></p>
+</section>
+</main>
+</body>
+</html>
