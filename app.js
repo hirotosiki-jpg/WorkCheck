@@ -1,4 +1,4 @@
-// WorkCheck Ver.1.0.0
+// WorkCheck Ver.1.0.1 candidate
 // Step 5: PWA対応（既存機能維持）
 let rooms = ["会議室1","会議室2","会議室3","音楽室","和室1","和室2","和室3","和室4","調理室","体育室"].map((name,index)=>({id:`room-${String(index+1).padStart(3,"0")}`,name,items:[]}));
 let nextRoomId = 11;
@@ -72,6 +72,25 @@ function makeButton(text,className,action) {
     button.type="button"; button.className=className; button.textContent=text;
     button.addEventListener("click",action); return button;
 }
+// 画面遷移とブラウザ履歴を同期する（保存データとは独立）。
+function navigate(screen, roomId = null) {
+    if (screen === "check-screen" || screen === "items-screen") {
+        if (!rooms.some(room => room.id === roomId)) return;
+    }
+    const state = {workcheck: true, screen, roomId};
+    history.pushState(state, "");
+    restoreScreen(state);
+}
+function restoreScreen(state) {
+    const room = rooms.find(room => room.id === state?.roomId);
+    if (state?.workcheck === true) {
+        if (state.screen === "manage-screen") { activeRoomId = null; showManage(); return; }
+        if (room && state.screen === "check-screen") { showChecklist(room.id); return; }
+        if (room && state.screen === "items-screen") { activeRoomId = room.id; showItems(); return; }
+    }
+    activeRoomId = null;
+    showHome();
+}
 function showScreen(screen) {
     ["home-screen","check-screen","manage-screen","items-screen"].forEach(id=>$(id).hidden=id!==screen);
     window.scrollTo(0,0);
@@ -82,7 +101,7 @@ function renderRooms() {
     if (!rooms.length) { list.textContent="部屋が登録されていません。"; return; }
     rooms.forEach(room=>{
         const progress=getRoomProgress(room);
-        const card=makeButton("","room-card",()=>showChecklist(room.id));
+        const card=makeButton("","room-card",()=>navigate("check-screen", room.id));
         card.dataset.roomId=room.id;
         const name=document.createElement("span"); name.className="room-name"; name.textContent=room.name;
         const status=document.createElement("span"); status.className="room-status";
@@ -268,16 +287,20 @@ function startDrag(event,row,handle,collection=rooms,list=$("manage-list"),rende
     handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);handle.addEventListener('lostpointercapture',finish);
     frame=requestAnimationFrame(scrollLoop);
 }
-$("manage-rooms").addEventListener("click",showManage);
+$("manage-rooms").addEventListener("click",()=>navigate("manage-screen"));
 $("add-room-form").addEventListener("submit",addRoom);
-document.querySelectorAll("[data-home]").forEach(button=>button.addEventListener("click",showHome));
-$("manage-items").addEventListener("click",showItems);
-$("back-check").addEventListener("click",()=>showChecklist(activeRoomId));
+document.querySelectorAll("[data-home]").forEach(button=>button.addEventListener("click",()=>history.back()));
+$("manage-items").addEventListener("click",()=>navigate("items-screen", activeRoomId));
+$("back-check").addEventListener("click",()=>history.back());
 $("add-item-form").addEventListener("submit",addItem);
 $("reset-room").addEventListener("click",resetRoom);
 $("reset-all").addEventListener("click",resetAll);
 loadData();
-showHome();
+if (history.state?.workcheck !== true) {
+    history.replaceState({workcheck: true, screen: "home-screen", roomId: null}, "");
+}
+restoreScreen(history.state);
+window.addEventListener("popstate", event => restoreScreen(event.state));
 
 // PWA: HTTPS または localhost で登録する。
 if ('serviceWorker' in navigator && window.isSecureContext) {
