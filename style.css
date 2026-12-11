@@ -57,3 +57,7 @@ button:disabled { opacity:.5; cursor:default; }
 .add-form input::placeholder { color:var(--muted); opacity:1; }
 .secondary:active,.primary:active { background:#454a52; }
 .danger:active { background:#493039; }
+
+/* 業務メニュー */
+.menu-card { width:100%; min-height:76px; flex-direction:row; align-items:center; justify-content:space-between; }
+.menu-arrow { color:var(--muted); font-size:28px; line-height:1; }
