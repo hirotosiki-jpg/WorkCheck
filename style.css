@@ -61,3 +61,9 @@ button:disabled { opacity:.5; cursor:default; }
 /* 業務メニュー */
 .menu-card { width:100%; min-height:76px; flex-direction:row; align-items:center; justify-content:space-between; }
 .menu-arrow { color:var(--muted); font-size:28px; line-height:1; }
+
+/* 勤務区分別の業務メニュー */
+.shift-menu { margin-top:24px; padding-top:16px; border-top:1px solid var(--border); }
+.shift-menu h3 { margin:0 0 12px; font-size:17px; }
+.shift-menu-list { display:grid; gap:12px; }
+.shift-menu-list:empty { min-height:32px; }
