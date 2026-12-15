@@ -1,4 +1,4 @@
-// WorkCheck Ver.1.2.0 trial 1
+// WorkCheck Ver.1.2.0 trial 2
 // Step 5: PWA対応（既存機能維持）
 let rooms = ["会議室1","会議室2","会議室3","音楽室","和室1","和室2","和室3","和室4","調理室","体育室"].map((name,index)=>({id:`room-${String(index+1).padStart(3,"0")}`,name,items:[]}));
 let nextRoomId = 11;
@@ -9,7 +9,92 @@ const STORAGE_KEY = "workcheck-data-v1";
 let storageBlocked = false;
 // 業務データは部屋データとは別キーで管理する。
 const TASK_KEY = "workcheck-tasks-v1";
-const TASK_DEFINITIONS = [{id:"early-front-general", name:"総合", group:"early-front", label:"早番・前"}];
+const TASK_DEFINITIONS = [
+    {
+        "id": "early-front-general",
+        "name": "総合",
+        "group": "early-front",
+        "label": "早番・前"
+    },
+    {
+        "id": "early-front-opening",
+        "name": "開館準備",
+        "group": "early-front",
+        "label": "早番・前"
+    },
+    {
+        "id": "early-front-counter",
+        "name": "窓口準備",
+        "group": "early-front",
+        "label": "早番・前"
+    },
+    {
+        "id": "early-front-handover",
+        "name": "引継準備",
+        "group": "early-front",
+        "label": "早番・前"
+    },
+    {
+        "id": "early-back-general",
+        "name": "総合",
+        "group": "early-back",
+        "label": "早番・後"
+    },
+    {
+        "id": "early-back-morning",
+        "name": "午前の利用準備",
+        "group": "early-back",
+        "label": "早番・後"
+    },
+    {
+        "id": "early-back-previous",
+        "name": "前日業務の確認",
+        "group": "early-back",
+        "label": "早番・後"
+    },
+    {
+        "id": "late-front-general",
+        "name": "総合",
+        "group": "late-front",
+        "label": "遅番・前"
+    },
+    {
+        "id": "late-front-night",
+        "name": "夜間利用準備",
+        "group": "late-front",
+        "label": "遅番・前"
+    },
+    {
+        "id": "late-front-closing",
+        "name": "締め作業",
+        "group": "late-front",
+        "label": "遅番・前"
+    },
+    {
+        "id": "late-front-final",
+        "name": "最終確認",
+        "group": "late-front",
+        "label": "遅番・前"
+    },
+    {
+        "id": "late-back-general",
+        "name": "総合",
+        "group": "late-back",
+        "label": "遅番・後"
+    },
+    {
+        "id": "late-back-closing",
+        "name": "締め作業",
+        "group": "late-back",
+        "label": "遅番・後"
+    },
+    {
+        "id": "late-back-final",
+        "name": "最終確認",
+        "group": "late-back",
+        "label": "遅番・後"
+    }
+];
 const tasks = TASK_DEFINITIONS.map(task=>({...task,items:[]}));
 let nextTaskItemId = 1;
 let taskStorageBlocked = false;
