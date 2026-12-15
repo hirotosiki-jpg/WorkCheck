@@ -1,4 +1,4 @@
-// WorkCheck Ver.1.1.0 candidate
+// WorkCheck Ver.1.2.0 trial 1
 // Step 5: PWA対応（既存機能維持）
 let rooms = ["会議室1","会議室2","会議室3","音楽室","和室1","和室2","和室3","和室4","調理室","体育室"].map((name,index)=>({id:`room-${String(index+1).padStart(3,"0")}`,name,items:[]}));
 let nextRoomId = 11;
@@ -7,6 +7,61 @@ let activeRoomId = null;
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = "workcheck-data-v1";
 let storageBlocked = false;
+// 業務データは部屋データとは別キーで管理する。
+const TASK_KEY = "workcheck-tasks-v1";
+const TASK_DEFINITIONS = [{id:"early-front-general", name:"総合", group:"early-front", label:"早番・前"}];
+const tasks = TASK_DEFINITIONS.map(task=>({...task,items:[]}));
+let nextTaskItemId = 1;
+let taskStorageBlocked = false;
+function taskWarning(message) {
+    $("task-storage-warning").hidden = !message;
+    $("task-storage-warning").textContent = message;
+}
+function loadTasks() {
+    try {
+        const raw = localStorage.getItem(TASK_KEY);
+        if (raw === null) return;
+        const data = JSON.parse(raw), ids = new Set(), taskIds = new Set();
+        if (!data || data.version !== 1 || !Number.isSafeInteger(data.nextItemId) || data.nextItemId < 1 || !Array.isArray(data.tasks)) throw Error("Invalid tasks");
+        for (const task of data.tasks) {
+            if (!task || !tasks.some(t=>t.id===task.id) || taskIds.has(task.id) || !Array.isArray(task.items)) throw Error("Invalid task");
+            taskIds.add(task.id);
+            for (const item of task.items) {
+                if (!item || typeof item.id!=="string" || !/^task-item-\d+$/.test(item.id) || ids.has(item.id) || Number(item.id.slice(10))>=data.nextItemId || typeof item.name!=="string" || !item.name.trim() || typeof item.checked!=="boolean") throw Error("Invalid item");
+                ids.add(item.id);
+            }
+        }
+        for (const task of tasks) task.items = data.tasks.find(t=>t.id===task.id)?.items || [];
+        nextTaskItemId = data.nextItemId;
+    } catch (error) {
+        taskStorageBlocked = true;
+        taskWarning("業務データを読み込めませんでした。既存データ保護のため業務の保存を停止しています。");
+    }
+}
+function saveTasks() {
+    if (taskStorageBlocked) return false;
+    try {
+        localStorage.setItem(TASK_KEY, JSON.stringify({version:1,nextItemId:nextTaskItemId,tasks:tasks.map(({id,items})=>({id,items}))}));
+        taskWarning(""); return true;
+    } catch (error) { taskWarning("業務データを保存できませんでした。変更が失われる可能性があります。"); return false; }
+}
+function isTask(entry) { return tasks.includes(entry); }
+function findEntry(id) { return rooms.find(r=>r.id===id) || tasks.find(t=>t.id===id); }
+function saveEntry(entry) { return isTask(entry) ? saveTasks() : saveData(); }
+function renderTaskMenus() {
+    for (const group of new Set(tasks.map(t=>t.group))) $(group+"-menu").replaceChildren();
+    for (const task of tasks) {
+        const card=makeButton("","room-card menu-card",()=>navigate("check-screen",task.id));
+        const name=document.createElement("span"); name.className="room-name"; name.textContent=task.name;
+        const status=document.createElement("span"); status.className="room-status";
+        const p=getRoomProgress(task);
+        status.textContent=p.total ? `${p.completed} / ${p.total} 項目完了` : "未登録";
+        status.classList.toggle("completed",p.isCompleted);
+        const arrow=document.createElement("span"); arrow.className="menu-arrow"; arrow.textContent="›"; arrow.setAttribute("aria-hidden","true");
+        card.append(name,status,arrow); $(task.group+"-menu").append(card);
+    }
+}
+function showMenu() { renderTaskMenus(); showScreen("menu-screen"); }
 function storageWarning(message) {
     $("storage-warning").hidden = !message;
     $("storage-warning").textContent = message;
@@ -53,7 +108,7 @@ function resetRoom() {
     if (!room || !room.items.some(item => item.checked)) return;
     if (!window.confirm(`「${room.name}」のチェック状態をすべて解除しますか？\n登録済みの点検項目は残ります。`)) return;
     room.items.forEach(item => item.checked = false);
-    saveData(); renderChecklist(room);
+    saveEntry(room); renderChecklist(room);
 }
 function resetAll() {
     if (!rooms.some(room => room.items.some(item => item.checked))) return;
@@ -75,23 +130,23 @@ function makeButton(text,className,action) {
 // 画面遷移とブラウザ履歴を同期する（保存データとは独立）。
 function navigate(screen, roomId = null) {
     if (screen === "check-screen" || screen === "items-screen") {
-        if (!rooms.some(room => room.id === roomId)) return;
+        if (!findEntry(roomId)) return;
     }
     const state = {workcheck: true, navigationVersion: 2, screen, roomId};
     history.pushState(state, "");
     restoreScreen(state);
 }
 function restoreScreen(state) {
-    const room = rooms.find(room => room.id === state?.roomId);
+    const room = findEntry(state?.roomId);
     if (state?.workcheck === true && state.navigationVersion === 2) {
-        if (state.screen === "menu-screen") { activeRoomId = null; showScreen("menu-screen"); return; }
+        if (state.screen === "menu-screen") { activeRoomId = null; showMenu(); return; }
         if (state.screen === "manage-screen") { activeRoomId = null; showManage(); return; }
         if (room && state.screen === "check-screen") { showChecklist(room.id); return; }
         if (room && state.screen === "items-screen") { activeRoomId = room.id; showItems(); return; }
     }
     activeRoomId = null;
     if (state?.navigationVersion === 2 && state.screen !== "menu-screen") showHome();
-    else showScreen("menu-screen");
+    else showMenu();
 }
 function showScreen(screen) {
     ["menu-screen","home-screen","check-screen","manage-screen","items-screen"].forEach(id=>$(id).hidden=id!==screen);
@@ -119,15 +174,17 @@ function renderOverallProgress() {
     $("overall-progress").textContent=`${completed} / ${rooms.length} 部屋完了`;
     $("overall-progress-bar").style.width=`${rooms.length?completed/rooms.length*100:0}%`;
 }
-function activeRoom() { return rooms.find(room=>room.id===activeRoomId); }
+function activeRoom() { return findEntry(activeRoomId); }
 function showChecklist(id) {
-    const room=rooms.find(room=>room.id===id); if (!room) return;
+    const room=findEntry(id); if (!room) return;
     activeRoomId=id;
     renderChecklist(room);
     showScreen("check-screen");
 }
 function renderChecklist(room) {
-    $("check-title").textContent=room.name;
+    $("check-title").textContent=isTask(room)?`${room.label}｜${room.name}`:room.name;
+    $("back-list").textContent=isTask(room)?"← 業務メニュー":"← 部屋一覧";
+    $("reset-room").textContent=isTask(room)?"この業務をリセット":"この部屋をリセット";
     $("reset-room").disabled = !room.items.some(item => item.checked);
     const progress=getRoomProgress(room);
     const summary=$("check-content"); summary.replaceChildren();
@@ -142,7 +199,7 @@ function renderChecklist(room) {
     if(!room.items.length){list.textContent="点検項目管理から項目を登録してください。";return;}
     room.items.forEach(item=>{
         const button=makeButton("","check-row",()=>{
-            item.checked=!item.checked;saveData();renderChecklist(room);
+            item.checked=!item.checked;saveEntry(room);renderChecklist(room);
             [...list.children].find(el=>el.dataset.itemId===item.id)?.focus({preventScroll:true});
         });
         button.dataset.itemId=item.id;button.setAttribute("aria-pressed",String(item.checked));
@@ -154,7 +211,7 @@ function renderChecklist(room) {
 }
 function showItems() {
     const room=activeRoom();if(!room)return;
-    $("items-title").textContent=`${room.name}｜点検項目管理`;
+    $("items-title").textContent=`${isTask(room)?room.label+"｜":""}${room.name}｜点検項目管理`;
     $("items-message").textContent="";$("item-name-input").value="";
     renderItems();showScreen("items-screen");
 }
@@ -172,17 +229,17 @@ function renderItems() {
             event.preventDefault();const index=room.items.indexOf(item), target=index+(event.key==="ArrowUp"?-1:1);
             if(target<0||target>=room.items.length)return;
             [room.items[index],room.items[target]]=[room.items[target],room.items[index]];
-            saveData();renderItems();[...list.children].find(el=>el.dataset.roomId===item.id)?.querySelector(".drag-handle").focus();
+            saveEntry(room);renderItems();[...list.children].find(el=>el.dataset.roomId===item.id)?.querySelector(".drag-handle").focus();
         });
         const name=document.createElement("span");name.className="manage-name";name.textContent=item.name;
         const edit=makeButton("編集","secondary",()=>{
             const value=window.prompt("点検項目名を入力してください。",item.name);if(value===null)return;
             const name=validName(value);if(!name){$("items-message").textContent="空白の項目名は登録できません。";return;}
-            item.name=name;saveData();renderItems();$("items-message").textContent="項目名を変更しました。";
+            item.name=name;saveEntry(room);renderItems();$("items-message").textContent="項目名を変更しました。";
         });
         const remove=makeButton("削除","danger",()=>{
             if(!window.confirm(`「${item.name}」を削除しますか？`))return;
-            room.items.splice(room.items.indexOf(item),1);saveData();renderItems();$("items-message").textContent="点検項目を削除しました。";
+            room.items.splice(room.items.indexOf(item),1);saveEntry(room);renderItems();$("items-message").textContent="点検項目を削除しました。";
         });
         edit.setAttribute("aria-label",`${item.name}の名称変更`);remove.setAttribute("aria-label",`${item.name}の削除`);
         row.append(handle,name,edit,remove);list.append(row);
@@ -192,8 +249,8 @@ function addItem(event){
     event.preventDefault();const room=activeRoom();if(!room)return;
     const input=$("item-name-input"),name=validName(input.value);
     if(!name){$("items-message").textContent="点検項目名を入力してください。";return;}
-    room.items.push({id:`item-${nextItemId++}`,name,checked:false});
-    input.value="";saveData();renderItems();$("items-message").textContent=`${name}を追加しました。`;
+    room.items.push({id:isTask(room)?`task-item-${nextTaskItemId++}`:`item-${nextItemId++}`,name,checked:false});
+    input.value="";saveEntry(room);renderItems();$("items-message").textContent=`${name}を追加しました。`;
 }
 function showManage() {
     $("manage-message").textContent="";
@@ -284,7 +341,7 @@ function startDrag(event,row,handle,collection=rooms,list=$("manage-list"),rende
         const [item]=collection.splice(sourceIndex,1);
         const targetIndex=collection.findIndex(item=>item.id===targetId);
         collection.splice(targetIndex+(after?1:0),0,item);
-        saveData();render();$(messageId).textContent="並び順を変更しました。";
+        if (collection === activeRoom()?.items) saveEntry(activeRoom()); else saveData();render();$(messageId).textContent="並び順を変更しました。";
     }
     handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);handle.addEventListener('lostpointercapture',finish);
     frame=requestAnimationFrame(scrollLoop);
@@ -314,6 +371,7 @@ $("add-item-form").addEventListener("submit",addItem);
 $("reset-room").addEventListener("click",resetRoom);
 $("reset-all").addEventListener("click",resetAll);
 loadData();
+loadTasks();
 // 旧版の履歴を新しいトップページに置き換える。新版の再読み込みでは現在位置を維持する。
 if (history.state?.workcheck !== true || history.state?.navigationVersion !== 2) {
     history.replaceState({workcheck: true, navigationVersion: 2, screen: "menu-screen", roomId: null}, "");
