@@ -20,11 +20,25 @@
 <button id="open-rooms" class="room-card menu-card" type="button"><span class="room-name">部屋点検</span><span class="menu-arrow" aria-hidden="true">›</span></button>
 <section class="shift-menu" aria-labelledby="early-heading">
 <h3 id="early-heading">早番</h3>
-<div id="early-menu" class="shift-menu-list"></div>
+<div id="early-menu" class="shift-menu-group" role="group" aria-label="早番の担当切り替え">
+<div class="shift-tabs">
+<button type="button" class="shift-tab" aria-pressed="true" aria-controls="early-front-menu" data-position="front">前</button>
+<button type="button" class="shift-tab" aria-pressed="false" aria-controls="early-back-menu" data-position="back">後</button>
+</div>
+<div id="early-front-menu" class="shift-menu-list" aria-label="早番・前"></div>
+<div id="early-back-menu" class="shift-menu-list" aria-label="早番・後" hidden></div>
+</div>
 </section>
 <section class="shift-menu" aria-labelledby="late-heading">
 <h3 id="late-heading">遅番</h3>
-<div id="late-menu" class="shift-menu-list"></div>
+<div id="late-menu" class="shift-menu-group" role="group" aria-label="遅番の担当切り替え">
+<div class="shift-tabs">
+<button type="button" class="shift-tab" aria-pressed="true" aria-controls="late-front-menu" data-position="front">前</button>
+<button type="button" class="shift-tab" aria-pressed="false" aria-controls="late-back-menu" data-position="back">後</button>
+</div>
+<div id="late-front-menu" class="shift-menu-list" aria-label="遅番・前"></div>
+<div id="late-back-menu" class="shift-menu-list" aria-label="遅番・後" hidden></div>
+</div>
 </section>
 </section>
 <section id="home-screen" hidden>

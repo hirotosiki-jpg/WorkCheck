@@ -289,6 +289,20 @@ function startDrag(event,row,handle,collection=rooms,list=$("manage-list"),rende
     handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);handle.addEventListener('lostpointercapture',finish);
     frame=requestAnimationFrame(scrollLoop);
 }
+// 早番・遅番それぞれの担当表示を独立して切り替える。
+for (const shift of ["early", "late"]) {
+    const group = $(`${shift}-menu`);
+    const buttons = [...group.querySelectorAll(".shift-tab")];
+    for (const button of buttons) {
+        button.addEventListener("click", () => {
+            for (const tab of buttons) {
+                const selected = tab === button;
+                tab.setAttribute("aria-pressed", String(selected));
+                $(tab.getAttribute("aria-controls")).hidden = !selected;
+            }
+        });
+    }
+}
 $("open-rooms").addEventListener("click",()=>navigate("home-screen"));
 $("back-menu").addEventListener("click",()=>history.back());
 $("manage-rooms").addEventListener("click",()=>navigate("manage-screen"));

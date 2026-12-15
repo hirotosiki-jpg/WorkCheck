@@ -67,3 +67,9 @@ button:disabled { opacity:.5; cursor:default; }
 .shift-menu h3 { margin:0 0 12px; font-size:17px; }
 .shift-menu-list { display:grid; gap:12px; }
 .shift-menu-list:empty { min-height:32px; }
+
+/* 前・後の独立切り替え */
+.shift-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:4px; border:1px solid var(--border); border-radius:10px; background:var(--surface); margin-bottom:12px; }
+.shift-tab { min-height:44px; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--muted); font-weight:600; }
+.shift-tab[aria-pressed="true"] { background:#454a52; border-color:#777e88; color:var(--text); }
+.shift-tab:active { background:#34383e; }
